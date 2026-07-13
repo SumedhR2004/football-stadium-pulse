@@ -83,16 +83,25 @@ export const INITIAL_GATES = [
 ];
 
 export const getStatus = (density) => {
-  if (density >= 90) return 'Critical';
-  if (density >= 70) return 'Heavy';
+  const parsed = Number(density);
+  if (isNaN(parsed) || parsed < 0) return 'Normal';
+  if (parsed >= 90) return 'Critical';
+  if (parsed >= 70) return 'Heavy';
   return 'Normal';
 };
 
 export const simulateTick = (prevGates, phase = EVENT_PHASES.PRE_MATCH) => {
+  if (!Array.isArray(prevGates)) return [];
   return prevGates.map(gate => {
+    if (!gate || typeof gate !== 'object' || !gate.id) return gate;
+    
+    const capacity = Number(gate.capacity) || 10000;
+    const currentCount = Number(gate.currentCount) || 0;
+    const history = Array.isArray(gate.history) ? gate.history : [];
+    
     let deltaCount = 0;
-    let newDirection = gate.direction;
-    let baseFlow = gate.flowRate;
+    let newDirection = gate.direction || 'Entering';
+    let baseFlow = Number(gate.flowRate) || 50;
 
     // Define simulation behaviors based on the event phase
     switch (phase) {
@@ -114,7 +123,7 @@ export const simulateTick = (prevGates, phase = EVENT_PHASES.PRE_MATCH) => {
         // Flow slows down, mostly stationary/minor entering
         newDirection = Math.random() > 0.8 ? 'Exiting' : 'Entering';
         deltaCount = Math.floor(Math.random() * 60) - 45; // slightly fluctuates down
-        baseFlow = Math.max(10, Math.floor(gate.flowRate * 0.7) + Math.floor(Math.random() * 11) - 5);
+        baseFlow = Math.max(10, Math.floor(baseFlow * 0.7) + Math.floor(Math.random() * 11) - 5);
         break;
 
       case EVENT_PHASES.HALF_TIME:
@@ -133,7 +142,7 @@ export const simulateTick = (prevGates, phase = EVENT_PHASES.PRE_MATCH) => {
         newDirection = 'Exiting';
         // All gates face major outbound pressure
         deltaCount = Math.floor(Math.random() * 300) - 50;
-        if (gate.currentCount >= gate.capacity) {
+        if (currentCount >= capacity) {
           deltaCount = -Math.floor(Math.random() * 200); // clearing out
         }
         baseFlow = Math.max(150, baseFlow + Math.floor(Math.random() * 41) - 10);
@@ -143,17 +152,18 @@ export const simulateTick = (prevGates, phase = EVENT_PHASES.PRE_MATCH) => {
         deltaCount = Math.floor(Math.random() * 50) - 25;
     }
 
-    // Apply delta and clamp to capacity boundaries
-    let newCount = Math.max(100, Math.min(gate.capacity * 1.05, gate.currentCount + deltaCount));
+    // Apply delta and clamp to capacity boundaries (allow 105% overflow max, min 0)
+    let newCount = Math.max(0, Math.min(capacity * 1.05, currentCount + deltaCount));
     newCount = Math.round(newCount);
-    const newDensity = Math.round((newCount / gate.capacity) * 100);
+    const newDensity = Math.round((newCount / capacity) * 100);
     const newStatus = getStatus(newDensity);
 
     // Keep history at 10 items
-    const newHistory = [...gate.history.slice(-9), newDensity];
+    const newHistory = [...history.slice(-9), newDensity];
 
     return {
       ...gate,
+      capacity,
       currentCount: newCount,
       density: newDensity,
       flowRate: Math.round(baseFlow),

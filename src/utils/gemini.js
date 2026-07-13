@@ -12,6 +12,13 @@ const getModel = (apiKey) => {
 
 /**
  * Generates operational crowd flow alerts for stadium staff based on gate density metrics.
+ * 
+ * WHY:
+ * 1. Crowd coordinators and volunteers need actionable directions, not raw telemetry. 
+ *    This prompt transforms numerical metrics into plain-language physical redirects.
+ * 2. Constraining the prompt ensures instructions are strictly limited to the gates that 
+ *    are heavy/critical to prevent volunteers from receiving conflicting information.
+ * 
  * @param {string} apiKey - Gemini API Key
  * @param {Array} gateData - Array of gate objects with density, status, etc.
  * @param {string} eventPhase - Current phase of the event (e.g. Pre-Match, Post-Match)
@@ -51,6 +58,15 @@ INSTRUCTIONS:
 
 /**
  * Answers a fan's question in their native language using the mock knowledge base.
+ * 
+ * WHY:
+ * 1. Guest guidance is safety-critical. Grounding the LLM in the JSON knowledge base 
+ *    context prevents hallucinations about gate locations, bag rules, or transport times.
+ * 2. Multilingual visitors need immediate comfort in their native tongue. The prompt 
+ *    enforces language matching to dynamically respond in the fan's input language.
+ * 3. Scope constraints prevent the AI from answering general off-topic questions (e.g., 
+ *    football match results, player trivia) to keep conversational resources clean.
+ * 
  * @param {string} apiKey - Gemini API Key
  * @param {string} question - The fan's question
  * @param {Array} chatHistory - Previous messages in [{ role: 'user'|'model', text: string }] format
