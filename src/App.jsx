@@ -3,22 +3,15 @@ import {
   Activity, 
   Users, 
   AlertTriangle, 
-  Compass, 
-  Bus, 
   Languages, 
   RefreshCw, 
   Play, 
   Pause, 
   Send, 
-  Accessibility, 
-  HelpCircle,
-  Key,
-  Settings,
-  Database,
-  ArrowRight,
-  TrendingUp,
-  MapPin,
-  ChevronDown,
+  Database, 
+  ArrowRight, 
+  TrendingUp, 
+  ChevronDown, 
   Info
 } from 'lucide-react';
 import { 
@@ -30,10 +23,23 @@ import {
   Tooltip 
 } from 'recharts';
 
-import { INITIAL_GATES, EVENT_PHASES, simulateTick, getStatus } from './utils/crowdSimulation';
+import { INITIAL_GATES, EVENT_PHASES, simulateTick } from './utils/crowdSimulation';
 import { generateOperationalAlerts, answerFanQuestion } from './utils/gemini';
 import { simulateAIResponse } from './utils/aiSimulator';
 import knowledgeBase from './data/knowledgeBase.json';
+
+// Basic input sanitization to prevent XSS / script injections
+const sanitizeInput = (str) => {
+  if (!str) return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;')
+    .replace(/\//g, '&#x2F;')
+    .substring(0, 500); // Safe length limit
+};
 
 function App() {
   // Global States
@@ -61,7 +67,6 @@ function App() {
   const [userInput, setUserInput] = useState('');
   const [isSendingMessage, setIsSendingMessage] = useState(false);
   const [showKBViewer, setShowKBViewer] = useState(true);
-  const [kbSection, setKbSection] = useState('all'); // 'all' | 'gates' | 'accessibility' | 'transport' | 'faqs'
 
   const chatEndRef = useRef(null);
 
@@ -159,8 +164,9 @@ function App() {
 
   // Send message to Fan Assistant (Gemini with Local Fallback)
   const handleSendMessage = async (textToSend) => {
-    const text = textToSend || userInput;
-    if (!text.trim()) return;
+    const rawText = textToSend || userInput;
+    if (!rawText.trim()) return;
+    const text = sanitizeInput(rawText);
 
     // Add user message
     const userMsg = {
@@ -598,16 +604,13 @@ function App() {
                   {gates.map((gate) => {
                     const isSelected = selectedGateId === gate.id;
                     let borderClass = 'border-slate-800';
-                    let textClass = 'text-slate-400';
                     let glowClass = 'bg-slate-900/50';
 
                     if (gate.status === 'Critical') {
                       borderClass = 'border-rose-500/40';
-                      textClass = 'text-rose-400';
                       glowClass = 'bg-rose-950/10 glow-card-rose';
                     } else if (gate.status === 'Heavy') {
                       borderClass = 'border-amber-500/40';
-                      textClass = 'text-amber-400';
                       glowClass = 'bg-amber-950/10 glow-card-amber';
                     } else {
                       borderClass = isSelected ? 'border-indigo-500' : 'border-slate-800';
