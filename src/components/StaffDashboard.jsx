@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Pause, 
   Play, 
@@ -16,31 +16,98 @@ import {
   Tooltip 
 } from 'recharts';
 import { EVENT_PHASES, simulateTick, INITIAL_GATES } from '../utils/crowdSimulation';
+import { generateOperationalAlerts } from '../utils/gemini';
+import { generateLocalAlerts } from '../utils/alertGenerator';
 
 /**
  * StaffDashboard component displaying gate monitors, trend charts, and operational AI alerts.
  * @component
  */
-export default function StaffDashboard({
-  gates,
-  setGates,
-  currentPhase,
-  setCurrentPhase,
-  isSimulating,
-  setIsSimulating,
-  selectedGateId,
-  setSelectedGateId,
-  opsAlerts,
-  isLoadingAlerts,
-  lastAlertUpdate,
-  handleManualAlertRefresh,
-  triggerAlertUpdate,
-  selectedGate,
-  chartData,
-  totalOccupancy,
-  averageFlow,
-  criticalCount
-}) {
+export default function StaffDashboard() {
+  // Localized state declarations
+  const [gates, setGates] = useState(INITIAL_GATES);
+  const [currentPhase, setCurrentPhase] = useState(EVENT_PHASES.PRE_MATCH);
+  const [isSimulating, setIsSimulating] = useState(true);
+  const [selectedGateId, setSelectedGateId] = useState('gate-c');
+  const [opsAlerts, setOpsAlerts] = useState('');
+  const [isLoadingAlerts, setIsLoadingAlerts] = useState(false);
+  const [lastAlertUpdate, setLastAlertUpdate] = useState(new Date());
+
+  // Crowd Simulation Ticker
+  useEffect(() => {
+    let timer;
+    if (isSimulating) {
+      timer = setInterval(() => {
+        setGates(prev => {
+          return simulateTick(prev, currentPhase);
+        });
+      }, 4000);
+    }
+    return () => clearInterval(timer);
+  }, [isSimulating, currentPhase]);
+
+  // Handle generating operational alerts (Gemini with Local Fallback)
+  const triggerAlertUpdate = async (currentGates, phase) => {
+    setIsLoadingAlerts(true);
+    const key = import.meta.env.VITE_GEMINI_API_KEY || '';
+    
+    if (key) {
+      try {
+        const result = await generateOperationalAlerts(key, currentGates, phase);
+        setOpsAlerts(result);
+      } catch (err) {
+        console.error('Gemini Alerts Error, falling back to local core:', err);
+        fallbackAlerts(currentGates, phase);
+      }
+    } else {
+      fallbackAlerts(currentGates, phase);
+    }
+    
+    setLastAlertUpdate(new Date());
+    setIsLoadingAlerts(false);
+  };
+
+  const fallbackAlerts = (currentGates, phase) => {
+    const alerts = generateLocalAlerts(currentGates, phase);
+    setOpsAlerts(alerts);
+  };
+
+  // Sync alerts when gates change significantly or when phase changes
+  useEffect(() => {
+    triggerAlertUpdate(gates, currentPhase);
+  }, [currentPhase, gates]);
+
+  // Trigger manual alert refresh
+  const handleManualAlertRefresh = () => {
+    triggerAlertUpdate(gates, currentPhase);
+  };
+
+  // Get current selected gate details (Memoized)
+  const selectedGate = useMemo(() => {
+    return gates.find(g => g.id === selectedGateId) || gates[0];
+  }, [gates, selectedGateId]);
+
+  // Prepare chart data format (Memoized)
+  const chartData = useMemo(() => {
+    return selectedGate.history.map((val, idx) => ({
+      tick: `T-${10 - idx}`,
+      density: val
+    }));
+  }, [selectedGate.history]);
+
+  // Calculations for KPI numbers (Memoized)
+  const totalOccupancy = useMemo(() => {
+    return gates.reduce((acc, g) => acc + g.currentCount, 0);
+  }, [gates]);
+
+  const averageFlow = useMemo(() => {
+    return Math.round(gates.reduce((acc, g) => acc + g.flowRate, 0));
+  }, [gates]);
+
+  const criticalCount = useMemo(() => {
+    return gates.filter(g => g.status === 'Critical').length;
+  }, [gates]);
+
   return (
     <div id="panel-staff" role="tabpanel" aria-labelledby="tab-staff" className="space-y-6">
       

@@ -1,20 +1,43 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Languages, ArrowRight, Database, Send } from 'lucide-react';
 import knowledgeBase from '../data/knowledgeBase.json';
+import { answerFanQuestion } from '../utils/gemini';
+import { simulateAIResponse } from '../utils/aiSimulator';
+
+// Basic input sanitization to prevent XSS / script injections
+const sanitizeInput = (str) => {
+  if (!str) return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;')
+    .replace(/\//g, '&#x2F;')
+    .substring(0, 500); // Safe length limit
+};
 
 /**
  * FanAssistant component showing presets, contextual knowledge base items, and live translation chat.
  * @component
  */
-export default function FanAssistant({
-  chatMessages,
-  userInput,
-  setUserInput,
-  isSendingMessage,
-  showKBViewer,
-  setShowKBViewer,
-  handleSendMessage
-}) {
+export default function FanAssistant() {
+  // Localized conversation and caching states
+  const [chatMessages, setChatMessages] = useState([
+    {
+      id: 1,
+      sender: 'assistant',
+      text: 'Welcome to Stadium 26! 🏆 I am your Multilingual Assistant. You can ask me in English, Spanish, German, French, or any other language about navigation, accessibility facilities, and transportation.',
+      timestamp: new Date(),
+      language: 'English'
+    }
+  ]);
+  const [userInput, setUserInput] = useState('');
+  const [isSendingMessage, setIsSendingMessage] = useState(false);
+  const [showKBViewer, setShowKBViewer] = useState(true);
+  const [lastMessageSentTime, setLastMessageSentTime] = useState(0);
+  const [responseCache, setResponseCache] = useState({});
+
   const chatEndRef = useRef(null);
 
   // Auto-scroll chat to bottom
@@ -31,6 +54,112 @@ export default function FanAssistant({
     { label: 'Rideshare Zone (FR)', q: 'Où se trouve la zone de covoiturage pour Uber et Lyft ?', lang: 'Français' },
     { label: 'ADA Accessibility', q: 'What services are available for wheelchair users at Gate F?', lang: 'English' }
   ];
+
+  // Send message to Fan Assistant (Gemini with Local Fallback)
+  const handleSendMessage = async (textToSend) => {
+    const now = Date.now();
+    // Rate limit: reject if spammed within 1.5 seconds
+    if (now - lastMessageSentTime < 1500) {
+      return;
+    }
+    const rawText = textToSend || userInput;
+    if (!rawText.trim()) return;
+    const text = sanitizeInput(rawText);
+
+    setLastMessageSentTime(now);
+
+    // Add user message to layout
+    const userMsg = {
+      id: Date.now(),
+      sender: 'user',
+      text: text,
+      timestamp: new Date()
+    };
+    
+    setChatMessages(prev => [...prev, userMsg]);
+    if (!textToSend) setUserInput('');
+    setIsSendingMessage(true);
+
+    const cacheKey = text.toLowerCase().trim();
+
+    // Check request cache to prevent redundant API queries
+    if (responseCache[cacheKey]) {
+      const cached = responseCache[cacheKey];
+      await new Promise(resolve => setTimeout(resolve, 350)); // Tiny human-like delay
+      setChatMessages(prev => [...prev, {
+        id: Date.now() + 1,
+        sender: 'assistant',
+        text: cached.text,
+        timestamp: new Date(),
+        language: cached.language
+      }]);
+      setIsSendingMessage(false);
+      return;
+    }
+
+    const key = import.meta.env.VITE_GEMINI_API_KEY || '';
+
+    try {
+      if (key) {
+        // Call actual Gemini API with context
+        const responseText = await answerFanQuestion(key, text, chatMessages.slice(-6));
+        
+        const langMatch = responseText.match(/\[Language:\s*([^\]]+)\]/);
+        let detectedLanguage = 'Detected';
+        let cleanedResponse = responseText;
+        if (langMatch) {
+          detectedLanguage = langMatch[1];
+          cleanedResponse = responseText.replace(/\[Language:\s*([^\]]+)\]/, '').trim();
+        } else {
+          const lowerText = text.toLowerCase();
+          if (lowerText.includes('como') || lowerText.includes('dónde') || lowerText.includes('puerta')) detectedLanguage = 'Spanish';
+          else if (lowerText.includes('wo ') || lowerText.includes('befindet') || lowerText.includes('shuttle')) detectedLanguage = 'German';
+          else if (lowerText.includes('où ') || lowerText.includes('se trouve') || lowerText.includes('bagages')) detectedLanguage = 'French';
+          else detectedLanguage = 'English';
+        }
+
+        const newReply = {
+          id: Date.now() + 1,
+          sender: 'assistant',
+          text: cleanedResponse,
+          timestamp: new Date(),
+          language: detectedLanguage
+        };
+
+        // Cache response
+        setResponseCache(prev => ({ ...prev, [cacheKey]: { text: cleanedResponse, language: detectedLanguage } }));
+        setChatMessages(prev => [...prev, newReply]);
+      } else {
+        // Local simulation response based on questions keywords
+        await new Promise(resolve => setTimeout(resolve, 800));
+        const { reply, lang } = simulateAIResponse(text);
+
+        const newReply = {
+          id: Date.now() + 1,
+          sender: 'assistant',
+          text: reply,
+          timestamp: new Date(),
+          language: lang
+        };
+
+        // Cache response
+        setResponseCache(prev => ({ ...prev, [cacheKey]: { text: reply, language: lang } }));
+        setChatMessages(prev => [...prev, newReply]);
+      }
+    } catch (err) {
+      console.error('Gemini Chat Error, falling back to local core:', err);
+      const { reply, lang } = simulateAIResponse(text);
+      setChatMessages(prev => [...prev, {
+        id: Date.now() + 1,
+        sender: 'assistant',
+        text: reply,
+        timestamp: new Date(),
+        language: lang
+      }]);
+    } finally {
+      setIsSendingMessage(false);
+    }
+  };
 
   return (
     <div id="panel-fan" role="tabpanel" aria-labelledby="tab-fan" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
