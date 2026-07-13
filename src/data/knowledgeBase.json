@@ -1,0 +1,83 @@
+{
+  "stadiumInfo": {
+    "name": "Stadium 26 (Metropolis Arena)",
+    "capacity": 75000,
+    "location": "Metropolis City, USA",
+    "gates": [
+      {
+        "id": "Gate A",
+        "name": "North Plaza Gate",
+        "bestFor": "Zones 100-115, Suites N1-N10",
+        "accessFrom": "North Parking (Lots 1-3) & North Shuttle Drop-off",
+        "amenities": "Merchandise Megastore, Food Court A, Assistive Listening Pick-up"
+      },
+      {
+        "id": "Gate B",
+        "name": "East Concourse Gate",
+        "bestFor": "Zones 116-130, Upper Deck Sections 301-315",
+        "accessFrom": "Metropolis Subway Station (Line 1 - Red Line)",
+        "amenities": "World Cup Fan Zone, Main Ticket Office, First Aid Center"
+      },
+      {
+        "id": "Gate C",
+        "name": "South Plaza Gate",
+        "bestFor": "Zones 131-145, Supporters Zone",
+        "accessFrom": "South Bus Terminal & South Parking (Lots 4-6)",
+        "amenities": "South Beer Garden, Giant Screens, Locker Storage"
+      },
+      {
+        "id": "Gate D",
+        "name": "West Entry Gate",
+        "bestFor": "Zones 146-160, Upper Deck Sections 316-330",
+        "accessFrom": "West Parking (Lot 7) & Rideshare Zone (Uber/Lyft)",
+        "amenities": "Concourse D Dining, FIFA Fan Shop, Family Restrooms"
+      },
+      {
+        "id": "Gate E",
+        "name": "VIP & Media Gate",
+        "bestFor": "VIP Suites, Hospitality Boxes, Press Box",
+        "accessFrom": "VIP Lot & Valet Area",
+        "amenities": "VIP Lounge, Press Conference Hall, Private Elevator Access"
+      },
+      {
+        "id": "Gate F",
+        "name": "Accessibility & Special Services Gate",
+        "bestFor": "All wheelchair seating, sensory quiet rooms, medical assistance",
+        "accessFrom": "Dedicated ADA Shuttle Drop-off & ADA Parking Lot A",
+        "amenities": "ADA Concierge desk, Wheelchair loan service, Sensory bag check-out"
+      }
+    ],
+    "accessibility": {
+      "wheelchairRamps": "Available at Gates A, B, D, and F. Gate F features a zero-grade step-free entry specifically optimized for motorized chairs.",
+      "elevators": "Located at Section 104 (East), Section 124 (South), Section 148 (West), and Section 112 (North VIP). Access is prioritized for disabled, elderly, and families with strollers.",
+      "sensoryQuietRooms": "Located behind Section 118 on the lower concourse. The room is soundproofed, equipped with low lighting, weighted blankets, and sensory toys. Open to all fans needing a break from crowd noise.",
+      "medicalPoints": "Main First Aid Center is located near Gate B (Section 114). Auxiliary medical tents are stationed behind Section 138 (South Concourse) and Section 152 (West Concourse). Call +1 (555) 926-2026 for urgent, non-life-threatening stadium assistance.",
+      "assistiveListening": "Available at the Guest Services booth near Gate A. Devices are free to rent with a valid ID deposit."
+    },
+    "transportation": {
+      "subway": "The Metropolis Subway Station (Red Line) is a 5-minute walk from Gate B. Trains run every 3 minutes after the match. Free fare with match ticket.",
+      "shuttles": "World Cup Express Shuttles run continuously starting 4 hours pre-match until 2 hours post-match. Drop-off/Pick-up is at Gate A (North Shuttles) and Gate F (ADA Special Shuttles).",
+      "rideshare": "Rideshare Pickup/Drop-off Zone (Uber, Lyft, etc.) is located at Parking Lot 7, behind Gate D. Follow signs for 'Rideshare Zone' after exiting the stadium.",
+      "parking": "Parking lots open 5 hours before kickoff. Lots 1-3 (North) connect to Gate A; Lots 4-6 (South) connect to Gate C; Lot 7 (West) is for rideshare and pre-booked permit parking. ADA parking is located in ADA Lot A, directly adjacent to Gate F.",
+      "bicycleRacks": "Free secure bicycle parking is located outside Gate A and Gate D."
+    },
+    "faqs": [
+      {
+        "question": "Can I bring a bag into the stadium?",
+        "answer": "Only clear bags smaller than 12x6x12 inches (30x15x30 cm) or small clutch bags smaller than 4.5x6.5 inches are allowed. Backpacks and duffels are strictly prohibited. Free bag check lockers are available near Gate C."
+      },
+      {
+        "question": "Are there family rooms or baby changing facilities?",
+        "answer": "Yes, family restrooms with diaper changing tables are located near Sections 105, 122, 137, and 150. A private nursing suite for mothers is located next to the sensory quiet room at Section 118."
+      },
+      {
+        "question": "Where can I buy food that meets specific dietary needs?",
+        "answer": "Gluten-free, vegetarian, and vegan options are available at 'Concourse D Dining' (Gate D). Halal-certified vendors are located at Section 120 (East Concourse) and Kosher vendors at Section 142 (South Concourse)."
+      },
+      {
+        "question": "What should I do if I lose an item?",
+        "answer": "Lost and Found is located at the Guest Services desk near Gate B (Section 114). You can also report lost items digitally through the official World Cup app or ask any staff member."
+      }
+    ]
+  }
+}
