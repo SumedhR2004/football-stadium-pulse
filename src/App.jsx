@@ -32,6 +32,7 @@ import {
 
 import { INITIAL_GATES, EVENT_PHASES, simulateTick, getStatus } from './utils/crowdSimulation';
 import { generateOperationalAlerts, answerFanQuestion } from './utils/gemini';
+import { simulateAIResponse } from './utils/aiSimulator';
 import knowledgeBase from './data/knowledgeBase.json';
 
 function App() {
@@ -154,82 +155,7 @@ function App() {
     { label: 'ADA Accessibility', q: 'What services are available for wheelchair users at Gate F?', lang: 'English' }
   ];
 
-  // Local high-fidelity AI responder rules engine
-  const simulateAIResponse = (text) => {
-    const textLower = text.toLowerCase();
-    let lang = 'English';
-    
-    // 1. Language Detection
-    if (textLower.includes('puerta') || textLower.includes('dónde') || textLower.includes('donde') || textLower.includes('gracias') || textLower.includes('metro') || textLower.includes('baño') || textLower.includes('estacionamiento')) {
-      lang = 'Spanish';
-    } else if (textLower.includes('wo ') || textLower.includes('bahnhof') || textLower.includes('ruheraum') || textLower.includes('danke') || textLower.includes('u-bahn') || textLower.includes('eingang')) {
-      lang = 'German';
-    } else if (textLower.includes('oui ') || textLower.includes('bagages') || textLower.includes('merci') || textLower.includes('covoiturage') || textLower.includes('entrée') || textLower.includes('se trouve')) {
-      lang = 'French';
-    }
-
-    // 2. Knowledge Base Query Mapping
-    let reply = '';
-    if (lang === 'Spanish') {
-      if (textLower.includes('puerta b') || textLower.includes('metro') || textLower.includes('estación') || textLower.includes('estacion')) {
-        reply = `¡Hola! Para llegar a la estación de metro Metropolis (Línea 1 - Red Line), salga por la Puerta B (East Concourse Gate). La estación se encuentra a solo 5 minutos a pie. La tarifa es gratuita presentando su entrada del partido de la Copa del Mundo.`;
-      } else if (textLower.includes('ruheraum') || textLower.includes('silencio') || textLower.includes('sensorial') || textLower.includes('calma')) {
-        reply = `La sala sensorial de tranquilidad (Sensory Quiet Room) está ubicada detrás de la Sección 118 en el corredor inferior. Cuenta con aislamiento acústico, luces bajas y mantas de peso para los aficionados que necesiten un descanso del ruido.`;
-      } else if (textLower.includes('silla') || textLower.includes('discapacitado') || textLower.includes('accesible') || textLower.includes('ruedas')) {
-        reply = `La Puerta F (Gate F) es la entrada de accesibilidad dedicada con acceso sin escalones optimizado para sillas de ruedas. Cuenta con servicio de préstamo de sillas de ruedas y personal de asistencia de ADA en el mostrador principal.`;
-      } else if (textLower.includes('bolsa') || textLower.includes('mochila') || textLower.includes('maleta')) {
-        reply = `Solo se permiten bolsas transparentes de menos de 12x6x12 pulgadas (30x15x30 cm). Las mochilas y bolsos grandes están prohibidos. Hay casilleros de almacenamiento gratuitos disponibles cerca de la Puerta C.`;
-      } else if (textLower.includes('comida') || textLower.includes('comer') || textLower.includes('vegano') || textLower.includes('vegetariano') || textLower.includes('alergia')) {
-        reply = `Encontrará opciones vegetarianas, veganas y sin gluten en 'Concourse D Dining' (Puerta D). Los vendedores de comida Halal certificada están en la Sección 120, y la comida Kosher en la Sección 142.`;
-      } else {
-        reply = `¡Hola! Con gusto le ayudo a navegar el Estadio 26. Basado en nuestra base de datos, puedo darle indicaciones sobre las puertas (Puerta A a F), accesibilidad (rampas en Puerta F, ascensores en Sección 104) y transporte (metro en Puerta B, Uber en Lote 7). ¿Qué desea buscar?`;
-      }
-    } else if (lang === 'German') {
-      if (textLower.includes('metro') || textLower.includes('bahnhof') || textLower.includes('u-bahn') || textLower.includes('zug')) {
-        reply = `Hallo! Die Metropolis U-Bahn-Station (Rote Linie 1) ist nur 5 Gehminuten von Tor B (East Concourse Gate) entfernt. Nach dem Spiel fahren die Züge alle 3 Minuten. Die Fahrt ist mit Ihrem WM-Ticket kostenlos.`;
-      } else if (textLower.includes('ruheraum') || textLower.includes('sensorisch') || textLower.includes('stille') || textLower.includes('leise')) {
-        reply = `Der reizarme Ruheraum (Sensory Quiet Room) befindet sich hinter Abschnitt 118 auf dem unteren Concourse. Er ist schallisoliert, gedimmt beleuchtet und bietet gewichtete Decken für sensorische Pausen.`;
-      } else if (textLower.includes('rollstuhl') || textLower.includes('barrierefrei') || textLower.includes('behinderung')) {
-        reply = `Tor F (Gate F) ist unser barrierefreier Spezialeingang mit stufenlosem Zugang für Rollstuhlfahrer. Dort gibt es einen ADA-Concierge-Service und einen kostenlosen Rollstuhlverleih.`;
-      } else if (textLower.includes('tasche') || textLower.includes('rucksack') || textLower.includes('gepäck')) {
-        reply = `Es sind nur durchsichtige Taschen unter 30x15x30 cm erlaubt. Rucksäcke sind verboten. Kostenlose Aufbewahrungsschließfächer finden Sie in der Nähe von Tor C.`;
-      } else {
-        reply = `Hallo! Ich helfe Ihnen gerne bei der Orientierung im Stadion 26. Ich kann Ihnen Auskunft über die Tore A-F, Barrierefreiheit (Aufzüge bei Abschnitte 104/124) und Transport (Shuttles an Tor A, Taxis an Lot 7) geben. Wie kann ich helfen?`;
-      }
-    } else if (lang === 'French') {
-      if (textLower.includes('metro') || textLower.includes('gare') || textLower.includes('station') || textLower.includes('train')) {
-        reply = `Bonjour ! La station de métro Metropolis (Ligne 1 - Ligne Rouge) se trouve à 5 minutes à pied de la Porte B (East Concourse). Les rames circulent toutes les 3 minutes après le match, et l'accès est gratuit avec votre billet de match.`;
-      } else if (textLower.includes('quiet') || textLower.includes('sensorial') || textLower.includes('silence') || textLower.includes('calme')) {
-        reply = `La salle sensorielle (Sensory Quiet Room) est située derrière la Section 118. Elle est insonorisée, dotée d'une lumière tamisée et de couvertures lestées pour les personnes sensibles au bruit.`;
-      } else if (textLower.includes('fauteuil') || textLower.includes('roulant') || textLower.includes('accessible') || textLower.includes('handicap')) {
-        reply = `La Porte F (Gate F) propose un accès de plain-pied sans marche optimisé pour les fauteuils roulants. Un comptoir d'assistance ADA et un service de prêt de fauteuils y sont disponibles.`;
-      } else if (textLower.includes('sac') || textLower.includes('sac à dos') || textLower.includes('bagage')) {
-        reply = `Seuls les sacs transparents de moins de 30x15x30 cm sont autorisés. Les sacs à dos sont interdits. Des consignes à bagages gratuites sont installées près de la Porte C.`;
-      } else {
-        reply = `Bonjour ! Je suis ravi de vous guider au Stade 26. Je peux vous renseigner sur les Portes A à F, l'accessibilité (ascenseurs aux Sections 104, 124, 148) et les transports (navettes Porte A, Uber au parking Lot 7). Quelle est votre question ?`;
-      }
-    } else {
-      // English
-      if (textLower.includes('gate a') || textLower.includes('section 120') || textLower.includes('how do i get')) {
-        reply = `To navigate to Section 120 from Gate A (North Plaza), walk clockwise along the lower concourse. Pass Section 112, and Section 120 will be on your left, next to the East Concourse dietary vendors. It is about a 3-minute walk.`;
-      } else if (textLower.includes('metro') || textLower.includes('subway') || textLower.includes('train') || textLower.includes('transit')) {
-        reply = `The Metropolis Subway Station (Red Line 1) is a 5-minute walk from Gate B. Trains arrive every 3 minutes after the match. Transit is free when you show your official FIFA World Cup match ticket.`;
-      } else if (textLower.includes('quiet') || textLower.includes('sensory') || textLower.includes('calm') || textLower.includes('noise')) {
-        reply = `Our Sensory Quiet Room is located behind Section 118 on the lower concourse. It is fully soundproofed with dim lighting and sensory equipment to assist guests who need a break from high crowd noise.`;
-      } else if (textLower.includes('wheelchair') || textLower.includes('accessible') || textLower.includes('ada') || textLower.includes('elevator') || textLower.includes('ramp')) {
-        reply = `Gate F is our designated step-free entry for wheelchair users. Elevators are located at Sections 104 (East), 124 (South), and 148 (West). Wheelchair loans are available at the ADA desk at Gate F.`;
-      } else if (textLower.includes('bag') || textLower.includes('backpack') || textLower.includes('purse') || textLower.includes('lockers')) {
-        reply = `Only clear plastic, vinyl, or PVC bags smaller than 12x6x12 inches are permitted inside the stadium. Backpacks are prohibited. Free bag storage lockers are located outside Gate C.`;
-      } else if (textLower.includes('food') || textLower.includes('eat') || textLower.includes('vegan') || textLower.includes('halal') || textLower.includes('kosher') || textLower.includes('dietary')) {
-        reply = `Dietary options (gluten-free, vegan) are concentrated at Concourse D Dining (Gate D). Halal-certified vendors operate at Section 120 (East Concourse) and Kosher vendors at Section 142 (South Concourse).`;
-      } else if (textLower.includes('lost') || textLower.includes('found') || textLower.includes('item')) {
-        reply = `Lost and Found is situated at the main Guest Services desk near Gate B (Section 114). You can report items or inquire about lost property with any stadium steward.`;
-      } else {
-        reply = `Welcome to Stadium 26 support. I can guide you on gate details (Gates A to F), accessibility (sensory room at Section 118, ramps at Gate F), transport (subway near Gate B, rideshare lot 7 near Gate D), and stadium policies. What can I help you find?`;
-      }
-    }
-    return { reply, lang };
-  };
+  // Local high-fidelity AI responder imported from utils/aiSimulator;
 
   // Send message to Fan Assistant (Gemini with Local Fallback)
   const handleSendMessage = async (textToSend) => {
@@ -346,14 +272,24 @@ function App() {
         {/* CONTROLS & API KEY BAR */}
         <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
           {/* TAB BUTTONS */}
-          <div className="bg-slate-900 border border-slate-800 p-1 rounded-xl flex gap-1 text-sm">
+          <div role="tablist" aria-label="System navigation tabs" className="bg-slate-900 border border-slate-800 p-1 rounded-xl flex gap-1 text-sm">
             <button 
+              id="tab-overview"
+              role="tab"
+              aria-selected={activeTab === 'landing'}
+              aria-controls="panel-overview"
+              aria-label="Overview tab"
               onClick={() => setActiveTab('landing')} 
               className={`px-3 py-1.5 rounded-lg transition-all ${activeTab === 'landing' ? 'bg-slate-800 text-white font-semibold shadow-sm' : 'text-slate-400 hover:text-white'}`}
             >
               Overview
             </button>
             <button 
+              id="tab-staff"
+              role="tab"
+              aria-selected={activeTab === 'staff'}
+              aria-controls="panel-staff"
+              aria-label="Staff operations view tab"
               onClick={() => setActiveTab('staff')} 
               className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-2 ${activeTab === 'staff' ? 'bg-rose-500/20 text-rose-400 font-semibold border border-rose-500/30' : 'text-slate-400 hover:text-white'}`}
             >
@@ -361,6 +297,11 @@ function App() {
               Staff View
             </button>
             <button 
+              id="tab-fan"
+              role="tab"
+              aria-selected={activeTab === 'fan'}
+              aria-controls="panel-fan"
+              aria-label="Fan assistant chat tab"
               onClick={() => setActiveTab('fan')} 
               className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-2 ${activeTab === 'fan' ? 'bg-indigo-500/20 text-indigo-400 font-semibold border border-indigo-500/30' : 'text-slate-400 hover:text-white'}`}
             >
@@ -378,7 +319,7 @@ function App() {
         {/* VIEW 1: LANDING & SYSTEM OVERVIEW       */}
         {/* ======================================= */}
         {activeTab === 'landing' && (
-          <div className="py-10 space-y-12">
+          <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" className="py-10 space-y-12">
             
             {/* HERO HERO SECTION */}
             <div className="text-center space-y-6 max-w-3xl mx-auto">
@@ -398,6 +339,7 @@ function App() {
               <div className="flex flex-wrap justify-center gap-4 pt-4">
                 <button 
                   onClick={() => setActiveTab('staff')}
+                  aria-label="Launch Staff Dashboard Operations View"
                   className="bg-rose-600 hover:bg-rose-500 text-white font-medium px-6 py-3 rounded-xl transition flex items-center gap-2 group shadow-lg shadow-rose-950/40"
                 >
                   Launch Staff Dashboard
@@ -405,6 +347,7 @@ function App() {
                 </button>
                 <button 
                   onClick={() => setActiveTab('fan')}
+                  aria-label="Open Fan Concierge Support Chat"
                   className="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 font-medium px-6 py-3 rounded-xl transition flex items-center gap-2"
                 >
                   Open Fan Concierge
@@ -517,7 +460,7 @@ function App() {
         {/* VIEW 2: STAFF OPERATIONS DASHBOARD     */}
         {/* ======================================= */}
         {activeTab === 'staff' && (
-          <div className="space-y-6">
+          <div id="panel-staff" role="tabpanel" aria-labelledby="tab-staff" className="space-y-6">
             
             {/* STADIUM OPERATIONAL KPIS */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -579,6 +522,7 @@ function App() {
                       {/* SIMULATION TIMER TOGGLE */}
                       <button 
                         onClick={() => setIsSimulating(!isSimulating)}
+                        aria-label={isSimulating ? 'Stop live crowd sensor updates simulation' : 'Start live crowd sensor updates simulation'}
                         className={`p-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition ${isSimulating ? 'bg-amber-500/10 border-amber-500/20 text-amber-400 hover:bg-amber-500/20' : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20'}`}
                       >
                         {isSimulating ? (
@@ -600,6 +544,7 @@ function App() {
                             setCurrentPhase(e.target.value);
                             setGates(prev => simulateTick(prev, e.target.value));
                           }}
+                          aria-label="Select match phase timeline"
                           className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 font-semibold focus:outline-none focus:border-rose-500 appearance-none pr-8 cursor-pointer"
                         >
                           <option value={EVENT_PHASES.PRE_MATCH}>🚪 Pre-Match Inflow</option>
@@ -620,6 +565,7 @@ function App() {
                         setGates(prev => prev.map(g => g.id === 'gate-c' ? { ...g, density: 97, status: 'Critical', flowRate: 310, currentCount: 9700 } : g));
                         setTimeout(() => triggerAlertUpdate(gates.map(g => g.id === 'gate-c' ? { ...g, density: 97, status: 'Critical', flowRate: 310, currentCount: 9700 } : g), currentPhase), 100);
                       }}
+                      aria-label="Simulate crowd bottleneck at Gate C"
                       className="bg-rose-500/10 border border-rose-500/30 text-rose-400 hover:bg-rose-500/20 px-2.5 py-1 rounded-lg font-medium transition"
                     >
                       💥 Bottleneck Gate C (South)
@@ -629,6 +575,7 @@ function App() {
                         setGates(prev => prev.map(g => g.id === 'gate-b' ? { ...g, density: 95, status: 'Critical', flowRate: 280, currentCount: 14250 } : g));
                         setTimeout(() => triggerAlertUpdate(gates.map(g => g.id === 'gate-b' ? { ...g, density: 95, status: 'Critical', flowRate: 280, currentCount: 14250 } : g), currentPhase), 100);
                       }}
+                      aria-label="Simulate crowd bottleneck at Gate B"
                       className="bg-rose-500/10 border border-rose-500/30 text-rose-400 hover:bg-rose-500/20 px-2.5 py-1 rounded-lg font-medium transition"
                     >
                       💥 Bottleneck Gate B (East)
@@ -638,6 +585,7 @@ function App() {
                         setGates(INITIAL_GATES);
                         setTimeout(() => triggerAlertUpdate(INITIAL_GATES, currentPhase), 100);
                       }}
+                      aria-label="Reset all gate densities to default levels"
                       className="bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 px-2.5 py-1 rounded-lg font-medium transition"
                     >
                       🔄 Reset Gates
@@ -670,6 +618,10 @@ function App() {
                       <div 
                         key={gate.id}
                         onClick={() => setSelectedGateId(gate.id)}
+                        role="button"
+                        tabIndex={0}
+                        aria-pressed={isSelected}
+                        aria-label={`View crowd history trend charts for ${gate.name}`}
                         className={`p-5 rounded-2xl border transition-all duration-300 cursor-pointer hover:translate-y-[-2px] relative flex flex-col justify-between ${glowClass} ${borderClass}`}
                       >
                         {isSelected && (
@@ -793,6 +745,7 @@ function App() {
                     <button 
                       onClick={handleManualAlertRefresh} 
                       disabled={isLoadingAlerts}
+                      aria-label="Refresh operational alerts manually"
                       className="p-1.5 bg-slate-950 hover:bg-slate-800 text-slate-400 rounded-lg hover:text-white transition disabled:opacity-50"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isLoadingAlerts ? 'animate-spin' : ''}`} />
@@ -858,7 +811,7 @@ function App() {
         {/* VIEW 3: MULTILINGUAL FAN ASSISTANT     */}
         {/* ======================================= */}
         {activeTab === 'fan' && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div id="panel-fan" role="tabpanel" aria-labelledby="tab-fan" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             
             {/* LEFT COL: HELPFUL RESOURCES & KNOWLEDGE BASE */}
             <div className="lg:col-span-1 space-y-6">
@@ -879,6 +832,7 @@ function App() {
                       key={idx}
                       onClick={() => handleSendMessage(p.q)}
                       disabled={isSendingMessage}
+                      aria-label={`Ask preset question: ${p.q} in ${p.lang}`}
                       className="text-left p-2.5 bg-slate-950/60 hover:bg-indigo-500/10 hover:border-indigo-500/30 border border-slate-850 rounded-xl text-xs text-slate-300 transition duration-200 flex justify-between items-start gap-3"
                     >
                       <div className="space-y-1">
@@ -900,6 +854,7 @@ function App() {
                   </h3>
                   <button 
                     onClick={() => setShowKBViewer(!showKBViewer)}
+                    aria-label={showKBViewer ? 'Hide stadium knowledge base context viewer' : 'Show stadium knowledge base context viewer'}
                     className="text-xs text-indigo-400 font-semibold hover:text-indigo-300 transition"
                   >
                     {showKBViewer ? 'Hide Context' : 'Show Context'}
@@ -1048,6 +1003,7 @@ function App() {
                       type="text" 
                       value={userInput}
                       onChange={(e) => setUserInput(e.target.value)}
+                      aria-label="Ask the stadium fan assistant a question"
                       placeholder="Ask where sections are, shuttle timings, quiet rooms..."
                       disabled={isSendingMessage}
                       className="bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-200 flex-1 focus:outline-none focus:border-indigo-500 disabled:opacity-50"
@@ -1055,6 +1011,7 @@ function App() {
                     <button 
                       type="submit" 
                       disabled={!userInput.trim() || isSendingMessage}
+                      aria-label="Send message to stadium fan assistant"
                       className="bg-indigo-600 hover:bg-indigo-500 text-white p-3 rounded-xl transition disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Send className="w-4 h-4" />
